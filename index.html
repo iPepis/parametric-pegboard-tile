@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pegboard Tiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a workshop tool, direct and exact.
+   IDEA: the pegboard itself laid on a print bed, cut along its own hole grid.
+   PICTURE: a live, to-scale plan of your board, tiles, dovetails and screw spots.
+   COLOUR and TYPE: charcoal header and print bed, sunflower yellow accent, birch board, orange screws; Archivo.
+   LAYOUT: plan large on the left, two numbered steps on the right; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#121315);--panel:light-dark(#fff,#1b1d20);--ink:light-dark(#1c1d20,#ecebe6);--mute:light-dark(#5e6066,#a3a7ad);--line:light-dark(#e2e0da,#2c2f34);
+--teal:light-dark(#22252a,#ffcf3f);--tealInk:light-dark(#fff,#1c1d20);--yel:#ffcf3f;--head:#1c1e22;--headInk:#fff;--headMute:#c4c7cc;--bed:light-dark(#2a2d32,#17191c);--bedLine:rgba(255,255,255,.06);--bedInk:#f1f1ee;--bedMute:#a9adb3;
+--b1:light-dark(#e4c99c,#8c7350);--b2:light-dark(#d6b583,#7a6243);--hole:light-dark(#1d1e20,#0b0b0c);--seam:light-dark(#6b5434,#d9c39b);--acc:#ff5a1f;--accInk:#fff;--warn:light-dark(#9a3a00,#ffb08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{position:relative;overflow:hidden;border-bottom:4px solid var(--yel);background:var(--head);color:var(--headInk);padding-inline:max(16px,calc((100% - 1320px)/2 + 4vw));padding-bottom:clamp(22px,3vw,36px)}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance;display:flex;align-items:center;gap:14px}
+h1 svg{flex:none;width:clamp(36px,4vw,46px);height:auto}
+header.band::after{content:'';position:absolute;inset:0 0 0 45%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='%23ffcf3f'%3E%3Crect x='7.5' y='2.5' width='5' height='15' rx='2.5'/%3E%3Crect x='27.5' y='22.5' width='5' height='15' rx='2.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/40px 40px;opacity:.16;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%);pointer-events:none}
+header.band>*{position:relative;z-index:1}
+header p{margin:0;max-width:68ch;color:var(--headMute)}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:clamp(16px,2.5vw,32px);max-width:1320px;margin:auto;align-items:start}
+.stage{position:sticky;top:16px}
+.plan{background:var(--bed) linear-gradient(var(--bedLine) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--bedLine) 1px,transparent 1px) 0 0/24px 24px;background-color:var(--bed);border-radius:14px;padding:12px;box-shadow:0 10px 30px -18px rgba(10,40,48,.6)}
+#svg{display:block;width:100%;height:auto;max-height:68vh;touch-action:manipulation}
+#svg .cand{fill:var(--hole);opacity:.28;cursor:pointer}#svg .scr{cursor:pointer}
+.hint{font-size:13px;color:var(--mute);margin:8px 4px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+.stats div{background:var(--panel);padding:10px 12px}.stats b{display:block;font-size:20px;font-weight:800;white-space:nowrap;color:var(--teal)}.stats span{font-size:13px;color:var(--mute)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.step[hidden]{display:none}
+h2{font-size:20px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--teal);color:var(--tealInk);display:grid;place-items:center;font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.f{position:relative}.f em{position:absolute;right:12px;bottom:12px;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+input,select{width:100%;min-height:44px;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 40px 8px 12px}
+select{padding-right:12px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details{margin:4px 0 12px}summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px;display:flex;align-items:center}
+details .row{margin-top:8px}
+button{font:600 16px Archivo,system-ui,sans-serif;min-height:46px;border-radius:10px;border:1px solid var(--teal);background:transparent;color:var(--teal);padding:10px 16px;cursor:pointer;width:100%;margin-top:8px}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{width:auto;min-height:36px;padding:4px 12px;margin:0;font-size:13px;border-color:var(--line)}
+.chips button{color:var(--ink)}.chips button[aria-pressed=true]{background:var(--teal);color:var(--tealInk);border-color:var(--teal)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{margin:0;border-color:var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}.warn{color:var(--warn);font-weight:600}
+.parts{list-style:none;padding:0;margin:14px 0 4px;border-top:1px solid var(--line)}
+.parts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.parts li b{white-space:nowrap}
+#err{color:var(--warn);font-weight:600;font-size:14px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.step{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#ffcf3f"/><g fill="#1c1e22"><rect x="11" y="9" width="5" height="13" rx="2.5"/><rect x="32" y="9" width="5" height="13" rx="2.5"/><rect x="21.5" y="26" width="5" height="13" rx="2.5"/></g></svg>Pegboard Tiler</h1>
+  <p>Make a SKÅDIS-compatible pegboard any size you want. Enter your board and print-bed sizes and you get STL tiles cut along the hole grid, with dovetails so they lock together. Then pick a screw width and wall gap: the spacers are printed onto the back of each tile.</p>
+</header>
+<main class="band">
+  <section class="stage" aria-label="Board plan">
+    <div class="plan"><svg id="svg" role="img" aria-label="Plan of the board split into printable tiles"></svg></div>
+    <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it.</p>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section>
+    <div class="step">
+      <h2><i>1</i>Board and printer</h2>
+      <div class="row">
+        <div class="f"><label for="W">Board width</label><input id="W" type="number" inputmode="decimal" min="60" max="3000" value="600"><em>mm</em></div>
+        <div class="f"><label for="H">Board height</label><input id="H" type="number" inputmode="decimal" min="60" max="3000" value="400"><em>mm</em></div>
+      </div>
+      <label for="preset">Printer</label>
+      <select id="preset"></select>
+      <div class="row" style="margin-top:10px">
+        <div class="f"><label for="bedW">Printable width (X)</label><input id="bedW" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
+        <div class="f"><label for="bedD">Printable depth (Y)</label><input id="bedD" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
+      </div>
+      <details>
+        <summary>Advanced: thickness, slots and fit</summary>
+        <div class="row">
+          <div class="f"><label for="thick">Board thickness</label><input id="thick" type="number" step="0.5" min="3" max="10" value="5"><em>mm</em></div>
+          <div class="f"><label for="margin">Edge margin</label><input id="margin" type="number" min="5" max="40" value="10"><em>mm</em></div>
+          <div class="f"><label for="slotW">Slot width</label><input id="slotW" type="number" step="0.1" min="4" max="6" value="5"><em>mm</em></div>
+          <div class="f"><label for="slotH">Slot height</label><input id="slotH" type="number" step="0.1" min="12" max="16" value="15"><em>mm</em></div>
+          <div class="f"><label for="clr">Dovetail clearance</label><input id="clr" type="number" step="0.05" min="0" max="0.6" value="0.2"><em>mm</em></div>
+          <div class="f"><label for="cornerR">Corner radius</label><input id="cornerR" type="number" step="0.5" min="0" max="8" value="4"><em>mm</em></div>
+        </div>
+        <p class="note">Standard SKÅDIS slots are 5 × 15 mm on a staggered 40 mm grid. Add 0.1–0.2 mm to the slot size if hooks feel tight on your printer.</p>
+      </details>
+      <div id="err" role="alert"></div>
+    </div>
+
+    <div class="step" id="step2">
+      <h2><i>2</i>Screws and wall gap</h2>
+      <div class="row">
+        <div class="f"><label for="sw">Screw width</label><input id="sw" type="number" inputmode="decimal" step="0.1" min="2.5" max="6" value="4"><em>mm</em></div>
+        <div class="f"><label for="spacer">Board to wall gap</label><input id="spacer" type="number" inputmode="decimal" min="3" max="60" value="15"><em>mm</em></div>
+      </div>
+      <div class="chips" id="spChips"></div>
+      <p class="note">Screw width is the thread diameter: 4 for a 4 mm or M4 screw. Hooks reach behind the board, so leave a gap of at least 10 mm; 15 mm suits most accessories. Holes are countersunk, and pan-head screws work too. A spacer is printed onto the back of the tile at every screw hole, so there is nothing extra to print.</p>
+      <ul class="parts" id="parts"></ul>
+    </div>
+
+    <div class="step">
+      <h2><i>3</i>Download</h2>
+      <p class="note warn" id="stale" hidden>You changed the screw width or wall gap since downloading, so the tiles are different now. Download them again.</p>
+      <button class="primary" id="dlBoard">Download tiles (.zip)</button>
+      <p class="note">Each tile prints front face down, with its spacers pointing up.</p>
+    </div>
+    <p class="note" id="msg" role="status"></p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// SKÅDIS-compatible pegboard geometry: layout, tiling, dovetails, mesh, STL.
+// Holes sit on a 20 mm grid where (i+j) is even → 40 mm apart in a row, rows staggered.
+const G = (() => {
+  const P = 20, VT = { a: 4, b: 6, d: 7 }, HT = { a: 3.5, b: 5.5, d: 6 };
+
+  function split1D(L, seams, maxLen, tab, minSeg) {
+    const pos = [0, ...seams, L], n = pos.length - 1, dp = [[0, 0, -1]];
+    for (let j = 1; j <= n; j++) {
+      let best = null;
+      for (let i = 0; i < j; i++) {
+        if (!dp[i]) continue;
+        const len = pos[j] - pos[i], box = len + (j < n ? tab : 0);
+        if (box > maxLen || len < minSeg) continue;
+        const c = [dp[i][0] + 1, Math.max(dp[i][1], box), i];
+        if (!best || c[0] < best[0] || (c[0] === best[0] && c[1] < best[1])) best = c;
+      }
+      dp[j] = best;
+    }
+    if (!dp[n]) return null;
+    const cuts = [];
+    for (let j = n; j > 0; j = dp[j][2]) cuts.unshift(pos[j]);
+    return { cuts: [0, ...cuts], maxBox: dp[n][1] };
+  }
+
+  function pick(c, s0, s1, every) {
+    if (!c.length) return [];
+    const n = Math.max(1, Math.round((s1 - s0) / every)), out = [];
+    for (let k = 0; k < n; k++) {
+      const t = s0 + (s1 - s0) * (k + 0.5) / n;
+      let best = null;
+      for (const v of c) if (!out.includes(v) && (best === null || Math.abs(v - t) < Math.abs(best - t))) best = v;
+      if (best !== null && out.every(o => Math.abs(o - best) >= 15)) out.push(best);
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  // p: {W,H,bedW,bedD,thick,slotW,slotH,margin,cornerR,clr}
+  function layout(p) {
+    const N = Math.floor((p.W - 2 * p.margin - p.slotW) / P) + 1;
+    const M = Math.floor((p.H - 2 * p.margin - p.slotH) / P) + 1;
+    if (N < 2 || M < 2) return { error: 'Board is too small for the hole pattern. Make it at least about 60 × 60 mm.' };
+    const x0 = (p.W - P * (N - 1)) / 2, y0 = (p.H - P * (M - 1)) / 2;
+    const sx = [...Array(N - 1)].map((_, i) => x0 + P * i + P / 2);
+    const sy = [...Array(M - 1)].map((_, j) => y0 + P * j + P / 2);
+    const safe = 0; // user enters the printable area, so use all of it
+    let best = null;
+    for (const [bw, bd, rot] of [[p.bedW, p.bedD, false], [p.bedD, p.bedW, true]]) {
+      const X = split1D(p.W, sx, bw - safe, VT.d, 30), Y = split1D(p.H, sy, bd - safe, HT.d, 30);
+      if (!X || !Y) continue;
+      const n = (X.cuts.length - 1) * (Y.cuts.length - 1);
+      if (!best || n < best.n || (n === best.n && Math.max(X.maxBox, Y.maxBox) < best.m)) best = { X: X.cuts, Y: Y.cuts, n, m: Math.max(X.maxBox, Y.maxBox), rot };
+    }
+    if (!best) return { error: 'The print bed is too small to fit even one 40 mm strip with its joints.' };
+    const { X, Y } = best, nc = X.length - 1, nr = Y.length - 1;
+    const col = x => Math.round((x - x0 - P / 2) / P), row = y => Math.round((y - y0 - P / 2) / P);
+    const vT = [], hT = [];
+    for (let c = 0; c < nc - 1; c++) {
+      const i = col(X[c + 1]); vT[c] = [];
+      for (let r = 0; r < nr; r++) {
+        const cand = [];
+        for (let j = 0; j < M; j++) { const y = y0 + P * j; if ((i + 1 + j) % 2 && y - Y[r] >= 14 && Y[r + 1] - y >= 14) cand.push(y); }
+        vT[c][r] = pick(cand, Y[r], Y[r + 1], 70);
+      }
+    }
+    for (let r = 0; r < nr - 1; r++) {
+      const j = row(Y[r + 1]); hT[r] = [];
+      for (let c = 0; c < nc; c++) {
+        const cand = [];
+        for (let i = 0; i < N - 1; i++) {
+          const up = (i + j + 1) % 2 === 0 ? i : i + 1; // column whose slot sits just above the seam
+          const x = x0 + P * i + P / 2 + (up === i ? 2 : -2);
+          if (x - X[c] >= 12 && X[c + 1] - x >= 12) cand.push(x);
+        }
+        hT[r][c] = pick(cand, X[c], X[c + 1], 70);
+      }
+    }
+    const holes = [], cands = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const x = x0 + P * i, y = y0 + P * j;
+      if ((i + j) % 2 === 0) { holes.push([x, y]); continue; }
+      const nearSeam = X.slice(1, -1).some(s => Math.abs(s - x) < 15) || Y.slice(1, -1).some(s => Math.abs(s - y) < 15);
+      if (!nearSeam && x >= 15 && y >= 15 && p.W - x >= 15 && p.H - y >= 15) cands.push({ k: i + ',' + j, x, y });
+    }
+    const tiles = [];
+    for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+      const t = { r, c, xa: X[c], xb: X[c + 1], ya: Y[r], yb: Y[r + 1], name: String.fromCharCode(65 + nr - 1 - r) + (c + 1) };
+      t.outline = outline(p, t, nr, nc, vT, hT);
+      t.holes = holes.filter(([x, y]) => x > t.xa && x < t.xb && y > t.ya && y < t.yb);
+      const xs = t.outline.map(q => q[0]), ys = t.outline.map(q => q[1]);
+      t.box = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+      tiles.push(t);
+    }
+    return { N, M, x0, y0, X, Y, nr, nc, tiles, cands, rot: best.rot };
+  }
+
+  function arc(cx, cy, R, a0, out) {
+    if (R <= 0) { out.push([cx, cy]); return; }
+    for (let k = 0; k <= 6; k++) { const a = (a0 + 90 * k / 6) * Math.PI / 180; out.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+  }
+
+  function outline(p, t, nr, nc, vT, hT) {
+    const { xa, xb, ya, yb, r, c } = t, R = p.cornerR, e = p.clr, o = [];
+    const S = (T) => ({ a: T.a + e, b: T.b + e, d: T.d + e });
+    const corner = (outer, x, y, sx, sy, a0) => outer && R > 0 ? arc(x + sx * R, y + sy * R, R, a0, o) : o.push([x, y]);
+    corner(r === 0 && c === 0, xa, ya, 1, 1, 180);
+    if (r > 0) { const s = S(HT); for (const x of hT[r - 1][c]) o.push([x - s.a, ya], [x - s.b, ya + s.d], [x + s.b, ya + s.d], [x + s.a, ya]); }
+    corner(r === 0 && c === nc - 1, xb, ya, -1, 1, 270);
+    if (c < nc - 1) for (const y of vT[c][r]) o.push([xb, y - VT.a], [xb + VT.d, y - VT.b], [xb + VT.d, y + VT.b], [xb, y + VT.a]);
+    corner(r === nr - 1 && c === nc - 1, xb, yb, -1, -1, 0);
+    if (r < nr - 1) for (const x of [...hT[r][c]].reverse()) o.push([x + HT.a, yb], [x + HT.b, yb + HT.d], [x - HT.b, yb + HT.d], [x - HT.a, yb]);
+    corner(r === nr - 1 && c === 0, xa, yb, 1, -1, 90);
+    if (c > 0) { const s = S(VT); for (const y of [...vT[c - 1][r]].reverse()) o.push([xa, y + s.a], [xa + s.d, y + s.b], [xa + s.d, y - s.b], [xa, y - s.a]); }
+    return o;
+  }
+
+  const area = r => r.reduce((s, q, i) => { const n = r[(i + 1) % r.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) / 2;
+  const circle = (cx, cy, rr, n) => [...Array(n)].map((_, k) => [cx + rr * Math.cos(-2 * Math.PI * k / n), cy + rr * Math.sin(-2 * Math.PI * k / n)]); // CW
+
+  function slot(cx, cy, w, h) {
+    const rr = w / 2, hh = (h - w) / 2, o = [];
+    for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; o.push([cx + rr * Math.cos(a), cy + hh + rr * Math.sin(a)]); }
+    for (let k = 0; k <= 8; k++) { const a = Math.PI + Math.PI * k / 8; o.push([cx + rr * Math.cos(a), cy - hh + rr * Math.sin(a)]); }
+    return o.reverse(); // CW
+  }
+
+  // holes: [{bot, top, z1}] — rings CW; z1 < t means bottom ring up to z1 then a cone to top ring.
+  function extrude(earcut, outer, holes, t, tris) {
+    if (area(outer) < 0) outer = [...outer].reverse();
+    const face = (rings, z, up) => {
+      const flat = [], idx = [];
+      for (const ring of rings) { idx.push(flat.length / 2); for (const q of ring) flat.push(q[0], q[1]); }
+      const f = earcut(flat, idx.slice(1));
+      for (let k = 0; k < f.length; k += 3) {
+        const v = [f[k], f[k + 1], f[k + 2]].map(i => [flat[2 * i], flat[2 * i + 1], z]);
+        const ccw = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]) > 0;
+        tris.push(ccw === up ? v : [v[0], v[2], v[1]]);
+      }
+    };
+    face([outer, ...holes.map(h => h.top)], t, true);
+    face([outer, ...holes.map(h => h.boss ? h.boss.ring : h.bot)], 0, false);
+    const wall = (A, za, B, zb) => {
+      for (let k = 0; k < A.length; k++) {
+        const n = (k + 1) % A.length, p0 = [...A[k], za], q0 = [...A[n], za], q1 = [...B[n], zb], p1 = [...B[k], zb];
+        tris.push([p0, q0, q1], [p0, q1, p1]);
+      }
+    };
+    wall(outer, 0, outer, t);
+    for (const h of holes) {
+      const z0 = h.boss ? -h.boss.L : 0;
+      if (h.z1 >= t) wall(h.bot, z0, h.bot, t);
+      else { wall(h.bot, z0, h.bot, h.z1); wall(h.bot, h.z1, h.top, t); }
+      if (h.boss) { const o = [...h.boss.ring].reverse(); wall(o, z0, o, 0); face([h.boss.ring, h.bot], z0, false); } // standoff tube under the board
+    }
+    return tris;
+  }
+
+  // screw: {d, D, head:'csk'|'pan'}; screws: [[x,y]]; gap: standoff length printed on the back.
+  // Output is turned front-face-down (180° about X) so standoffs point up on the bed.
+  function tileMesh(earcut, p, t, screws, screw, gap) {
+    const holes = t.holes.map(([x, y]) => { const s = slot(x, y, p.slotW, p.slotH); return { bot: s, top: s, z1: p.thick }; });
+    const r = (screw.d + 0.4) / 2;
+    let R = screw.head === 'csk' ? (screw.D + 0.4) / 2 : r;
+    const z1 = Math.max(1, p.thick - (R - r)); R = r + (p.thick - z1); // 90° countersink, keep ≥1 mm of floor
+    const Ro = standoffR(screw.d);
+    for (const [x, y] of screws) holes.push({ bot: circle(x, y, r, 32), top: circle(x, y, R, 32), z1: R > r ? z1 : p.thick, boss: gap > 0 ? { ring: circle(x, y, Ro, 32), L: gap } : null });
+    const ymax = Math.max(...t.outline.map(q => q[1]));
+    return extrude(earcut, t.outline, holes, p.thick, []).map(v => v.map(q => [q[0] - t.xa, ymax - q[1], p.thick - q[2]]));
+  }
+
+  const standoffR = d => Math.max(5, (d + 7) / 2);
+
+  function stl(tris, name) {
+    const buf = new ArrayBuffer(84 + 50 * tris.length), dv = new DataView(buf);
+    const hdr = ('SKADIS-compatible ' + name).slice(0, 79);
+    for (let i = 0; i < hdr.length; i++) dv.setUint8(i, hdr.charCodeAt(i) & 127);
+    dv.setUint32(80, tris.length, true);
+    let o = 84;
+    for (const [a, b, c] of tris) {
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+      for (const q of [n, a, b, c]) for (const x of q) { dv.setFloat32(o, x, true); o += 4; }
+      o += 2;
+    }
+    return buf;
+  }
+
+  // Auto screws: per tile, the widest rectangle of 4 solid spots (one near each corner).
+  // Candidates are grid points with (i+j) odd, so all 4 corners share column parity and row parity.
+  function autoScrews(L) {
+    const set = new Set();
+    for (const t of L.tiles) {
+      const own = L.cands.filter(q => q.x > t.xa && q.x < t.xb && q.y > t.ya && q.y < t.yb);
+      const has = new Set(own.map(q => q.k)), ij = own.map(q => q.k.split(',').map(Number));
+      const cols = [...new Set(ij.map(v => v[0]))], rows = [...new Set(ij.map(v => v[1]))];
+      let best = null;
+      for (const i1 of cols) for (const i2 of cols) if (i2 > i1 && (i2 - i1) % 2 === 0)
+        for (const j1 of rows) for (const j2 of rows) if (j2 > j1 && (j2 - j1) % 2 === 0) {
+          const ks = [[i1, j1], [i2, j1], [i1, j2], [i2, j2]].map(v => v.join());
+          if (ks.every(k => has.has(k)) && (!best || (i2 - i1) * (j2 - j1) > best.a)) best = { a: (i2 - i1) * (j2 - j1), ks };
+        }
+      // shortcut: tiles too small for a 4-hole rectangle get one central screw
+      if (best) best.ks.forEach(k => set.add(k));
+      else if (own.length) set.add(own.reduce((b, q) => Math.hypot(q.x - (t.xa + t.xb) / 2, q.y - (t.ya + t.yb) / 2) < Math.hypot(b.x - (t.xa + t.xb) / 2, b.y - (t.ya + t.yb) / 2) ? q : b).k);
+    }
+    return set;
+  }
+
+  return { layout, tileMesh, standoffR, stl, autoScrews, VT, HT };
+})();
+if (typeof module !== 'undefined') module.exports = G;
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PRESETS = [['Custom', 0, 0], ['Bambu Lab A1 mini', 180, 180], ['Bambu Lab A1 / P1S / X1C', 256, 256], ['Bambu Lab H2D (single nozzle)', 325, 320], ['Prusa MK4 / MK4S', 250, 210], ['Prusa MINI+', 180, 180], ['Prusa CORE One', 250, 220], ['Creality Ender-3 V3', 220, 220], ['Creality K1 / K1C', 220, 220], ['Creality K1 Max', 300, 300], ['Elegoo Neptune 4', 225, 225], ['Anycubic Kobra 3', 250, 250], ['Voron 2.4 (350)', 350, 350]];
+const LENGTHS = [16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100, 120];
+const NUM = ['W', 'H', 'bedW', 'bedD', 'thick', 'margin', 'slotW', 'slotH', 'clr', 'cornerR', 'spacer', 'sw'];
+const ANCHOR = 30; // shortcut: fixed wall depth, so the only spacer inputs are gap and screw width
+$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p[0]}${i ? ` (${p[1]} × ${p[2]})` : ''}</option>`).join('');
+$('spChips').innerHTML = [8, 10, 12, 15, 20, 25].map(v => `<button type="button" data-v="${v}">${v} mm</button>`).join('');
+
+let L = null, screws = new Set(), screwKey = '', boardScrewSig = null, downloads = null;
+try { const s = JSON.parse(localStorage.getItem('pegboard-maker') || '{}'); for (const k of NUM) if (s[k] != null) $(k).value = s[k]; if (s.preset) $('preset').value = s.preset; } catch (e) {}
+
+const num = (id, lo, hi) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; };
+const params = () => ({ W: num('W', 60, 3000), H: num('H', 60, 3000), bedW: num('bedW', 60, 1000), bedD: num('bedD', 60, 1000), thick: num('thick', 3, 10), margin: num('margin', 5, 40), slotW: num('slotW', 4, 6), slotH: num('slotH', 12, 16), clr: num('clr', 0, 0.6), cornerR: num('cornerR', 0, 8) });
+const screwSpec = () => { const d = num('sw', 2.5, 6); return { id: 'd' + d, name: `${fmt(d)} mm screw`, d, D: 2 * d, head: 'csk' }; };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = v => (Math.round(v * 10) / 10).toString();
+
+function save() { try { const s = { preset: $('preset').value }; for (const k of NUM) s[k] = $(k).value; localStorage.setItem('pegboard-maker', JSON.stringify(s)); } catch (e) {} }
+
+function update() {
+  const p = params();
+  L = G.layout(p);
+  $('err').textContent = L.error || '';
+  $('dlBoard').disabled = !!L.error;
+  if (L.error) { $('svg').innerHTML = ''; $('stats').innerHTML = ''; return; }
+  const key = [p.W, p.H, p.bedW, p.bedD, p.margin, p.slotW, p.slotH].join();
+  if (key !== screwKey) { screws = G.autoScrews(L); screwKey = key; }
+  for (const k of [...screws]) if (!L.cands.some(q => q.k === k)) screws.delete(k);
+  draw(); stats(); parts(); save();
+}
+
+function draw() {
+  const p = params(), svg = $('svg'), cw = Math.max(200, svg.clientWidth || 600);
+  let pad = Math.max(p.W, p.H) * 0.05 + 14;
+  pad = Math.max(pad, 13 * (p.W + pad * 1.6) / cw * 2.4); // leave room for dimension text at this width
+  const vw = p.W + pad * 1.6, vh = p.H + pad * 1.6, px = vw / cw, fs = 13 * px;
+  const Y = y => p.H - y, sc = screwSpec(), R = (sc.head === 'csk' ? sc.D + 0.4 : sc.d + 0.4) / 2;
+  svg.setAttribute('viewBox', `${-pad * 1.2} ${-pad * 1.2} ${vw} ${vh}`);
+  let s = '', slots = '';
+  L.tiles.forEach((t, i) => {
+    s += `<path d="M${t.outline.map(q => fmt(q[0]) + ' ' + fmt(Y(q[1]))).join('L')}Z" fill="var(--${(t.r + t.c) % 2 ? 'b2' : 'b1'})" stroke="var(--seam)" stroke-width="${0.9 * px}"/>`;
+    const h = (p.slotH - p.slotW) / 2, r = p.slotW / 2;
+    for (const [x, y] of t.holes) slots += `M${fmt(x - r)} ${fmt(Y(y) - h)}a${r} ${r} 0 0 1 ${p.slotW} 0v${2 * h}a${r} ${r} 0 0 1 ${-p.slotW} 0Z`;
+  });
+  s += `<path d="${slots}" fill="var(--hole)"/>`;
+  for (const q of L.cands) s += screws.has(q.k)
+    ? `<g class="scr" data-k="${q.k}"><circle cx="${q.x}" cy="${Y(q.y)}" r="${R + 1}" fill="var(--acc)"/><circle cx="${q.x}" cy="${Y(q.y)}" r="${(sc.d + 0.4) / 2}" fill="var(--hole)"/></g>`
+    : `<circle class="cand" data-k="${q.k}" cx="${q.x}" cy="${Y(q.y)}" r="${Math.max(1.6, 2.2 * px)}"/>`;
+  for (const t of L.tiles) {
+    const cx = (t.xa + t.xb) / 2, cy = Y((t.ya + t.yb) / 2), f = Math.min(fs * 1.1, (t.xb - t.xa) / 11, (t.yb - t.ya) / 7), w = f * 6.4, h = f * 2.9;
+    s += `<g pointer-events="none"><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${f * 0.5}" fill="var(--panel)" opacity=".92"/><text x="${cx}" y="${cy - f * 0.15}" font-size="${f}" font-weight="800" text-anchor="middle" fill="var(--ink)">${t.name}</text><text x="${cx}" y="${cy + f * 1.05}" font-size="${f * 0.8}" text-anchor="middle" fill="var(--mute)">${Math.round(t.box[0])}×${Math.round(t.box[1])}</text></g>`;
+  }
+  const dy = -pad * 0.55, dx = -pad * 0.55, tk = 4 * px;
+  s += `<g stroke="var(--bedMute)" stroke-width="${px}" fill="none"><path d="M0 ${dy}H${p.W}M0 ${dy - tk}v${2 * tk}M${p.W} ${dy - tk}v${2 * tk}M${dx} 0V${p.H}M${dx - tk} 0h${2 * tk}M${dx - tk} ${p.H}h${2 * tk}"/></g>`;
+  s += `<text x="${p.W / 2}" y="${dy - fs * 0.5}" font-size="${fs}" text-anchor="middle" fill="var(--bedInk)">${fmt(p.W)} mm</text><text transform="translate(${dx - fs * 0.5} ${p.H / 2}) rotate(-90)" font-size="${fs}" text-anchor="middle" fill="var(--bedInk)">${fmt(p.H)} mm</text>`;
+  svg.innerHTML = s;
+}
+
+function stats() {
+  const big = L.tiles.reduce((m, t) => t.box[0] * t.box[1] > m[0] * m[1] ? t.box : m, [0, 0]);
+  $('stats').innerHTML = [[`${L.tiles.length}`, `tiles (${L.nc} × ${L.nr})`], [`${Math.round(big[0])} × ${Math.round(big[1])}`, 'largest tile, mm'], [`${screws.size}`, 'screw holes'], [`${L.tiles.reduce((a, t) => a + t.holes.length, 0)}`, 'slots']]
+    .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function screwLen() {
+  const p = params(), need = p.thick + num('spacer', 3, 60) + ANCHOR;
+  return { need, len: LENGTHS.find(l => l >= need) || Math.ceil(need / 10) * 10 };
+}
+
+function parts() {
+  if (!L || L.error) return;
+  const sc = screwSpec(), n = screws.size, sp = num('spacer', 3, 60), { need, len } = screwLen(), od = 2 * G.standoffR(sc.d);
+  $('parts').innerHTML = [[`${n} × ${esc(sc.name)}s, countersunk or pan head`, `${len} mm`], [`${n} × built-in spacers, ${fmt(od)} mm wide`, `${fmt(sp)} mm`], [`${n} × wall plugs (skip if screwing into studs)`, `for ${fmt(sc.d)} mm`], [`${L.tiles.length} × printed board tiles`, `${fmt(params().thick)} mm`]]
+    .map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('') + `<li><span class="note" style="margin:0">Screw length = board ${fmt(params().thick)} + spacer ${fmt(sp)} + about ${ANCHOR} into the wall = ${fmt(need)} mm, rounded up to a common size.</span></li>`;
+  for (const b of $('spChips').children) b.setAttribute('aria-pressed', String(+b.dataset.v === sp));
+  $('stale').hidden = boardScrewSig === null || boardScrewSig === sig();
+}
+const sig = () => { const s = screwSpec(); return [s.id, params().thick, num('spacer', 3, 60)].join(); };
+
+function screwsFor(t) { return L.cands.filter(q => screws.has(q.k) && q.x > t.xa && q.x < t.xb && q.y > t.ya && q.y < t.yb).map(q => [q.x, q.y]); }
+
+function boardFiles(zip) {
+  const p = params(), sc = screwSpec();
+  for (const t of L.tiles) zip.file(`board/tile_${t.name}.stl`, G.stl(G.tileMesh(earcut, p, t, screwsFor(t), sc, num('spacer', 3, 60)), 'tile ' + t.name));
+  boardScrewSig = sig();
+}
+function readme() {
+  const p = params(), sc = screwSpec(), { len } = screwLen(), rows = [];
+  for (let r = L.nr - 1; r >= 0; r--) rows.push(L.tiles.filter(t => t.r === r).map(t => t.name).join('  '));
+  return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
+}
+async function deliver(name, fill) {
+  const msg = $('msg');
+  if (!window.JSZip || !window.earcut) { msg.textContent = 'Still loading the file tools. Try again in a moment.'; return; }
+  msg.textContent = 'Building STL files…';
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const zip = new JSZip(); fill(zip); zip.file('README.txt', readme());
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    if (downloads) await downloads.save({ filename: name, data: blob });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } // plain browser (e.g. GitHub Pages)
+    msg.textContent = `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB).`;
+  } catch (e) {
+    msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : e && e.code === 'rate_limited' ? 'A save prompt is already open. Finish it, then try again.' : 'Could not save the file' + (e && e.message ? ': ' + e.message : '.');
+  }
+  parts();
+}
+const base = () => { const p = params(); return `pegboard_${p.W}x${p.H}`; };
+
+let t0;
+document.addEventListener('input', e => {
+  if (e.target.id === 'bedW' || e.target.id === 'bedD') $('preset').value = '0';
+  if (e.target.id === 'preset') { const pr = PRESETS[+e.target.value]; if (pr[1]) { $('bedW').value = pr[1]; $('bedD').value = pr[2]; } }
+  clearTimeout(t0); t0 = setTimeout(update, 120);
+});
+$('svg').addEventListener('click', e => {
+  const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
+  screws.has(k) ? screws.delete(k) : screws.add(k); draw(); stats(); parts();
+});
+$('spChips').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { $('spacer').value = v; update(); } });
+$('dlBoard').addEventListener('click', () => deliver(base() + '_board.zip', boardFiles));
+const ro = new ResizeObserver(() => L && !L.error && draw()); ro.observe($('svg'));
+(window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(d => { downloads = d; }).catch(() => {});
+update();
+}
+</script>
+</body>
+</html>

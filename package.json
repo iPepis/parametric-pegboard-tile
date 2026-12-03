@@ -1,0 +1,15 @@
+{
+  "name": "pegboard-tiler",
+  "version": "1.0.0",
+  "description": "Make a SKÅDIS-compatible pegboard any size, split into dovetailed tiles that fit your 3D printer, with built-in wall spacers. Runs in the browser.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/geometry.test.js"
+  },
+  "devDependencies": {
+    "earcut": "2.2.4"
+  },
+  "keywords": ["skadis", "pegboard", "3d-printing", "stl", "generator", "parametric", "dovetail"]
+}
