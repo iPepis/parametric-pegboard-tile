@@ -156,7 +156,8 @@ const G = (() => {
 
   // screw: {d, D, head:'csk'|'pan'}; screws: [[x,y]]; gap: standoff length printed on the back.
   // Output is turned front-face-down (180° about X) so standoffs point up on the bed.
-  function tileMesh(earcut, p, t, screws, screw, gap) {
+  // label: {text, x, y} in board coords, raised on the back so tiles are easy to match after printing.
+  function tileMesh(earcut, p, t, screws, screw, gap, label) {
     const holes = t.holes.map(([x, y]) => { const s = slot(x, y, p.slotW, p.slotH); return { bot: s, top: s, z1: p.thick }; });
     const r = (screw.d + 0.4) / 2;
     let R = screw.head === 'csk' ? (screw.D + 0.4) / 2 : r;
@@ -164,7 +165,48 @@ const G = (() => {
     const Ro = standoffR(screw.d);
     for (const [x, y] of screws) holes.push({ bot: circle(x, y, r, 32), top: circle(x, y, R, 32), z1: R > r ? z1 : p.thick, boss: gap > 0 ? { ring: circle(x, y, Ro, 32), L: gap } : null });
     const ymax = Math.max(...t.outline.map(q => q[1]));
-    return extrude(earcut, t.outline, holes, p.thick, []).map(v => v.map(q => [q[0] - t.xa, ymax - q[1], p.thick - q[2]]));
+    const tris = extrude(earcut, t.outline, holes, p.thick, []).map(v => v.map(q => [q[0] - t.xa, ymax - q[1], p.thick - q[2]]));
+    if (label) labelMesh(earcut, label.text, label.x - t.xa, ymax - label.y, p.thick - 0.2, p.thick + 0.6, tris);
+    return tris;
+  }
+
+  // 5×7 block font, rows top to bottom.
+  const FONT = {
+    0: '01110 10001 10011 10101 11001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00010 00100 01000 11111',
+    3: '11110 00001 00001 01110 00001 00001 11110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+    6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110',
+    9: '01110 10001 10001 01111 00001 00010 01100', A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110',
+    C: '01110 10001 10000 10000 10000 10001 01110', D: '11100 10010 10001 10001 10001 10010 11100', E: '11111 10000 10000 11110 10000 10000 11111',
+    F: '11111 10000 10000 11110 10000 10000 10000', G: '01110 10001 10000 10111 10001 10001 01111', H: '10001 10001 10001 11111 10001 10001 10001',
+    I: '01110 00100 00100 00100 00100 00100 01110', J: '00111 00010 00010 00010 00010 10010 01100', K: '10001 10010 10100 11000 10100 10010 10001',
+    L: '10000 10000 10000 10000 10000 10000 11111', M: '10001 11011 10101 10101 10001 10001 10001', N: '10001 10001 11001 10101 10011 10001 10001',
+    O: '01110 10001 10001 10001 10001 10001 01110', P: '11110 10001 10001 11110 10000 10000 10000', Q: '01110 10001 10001 10001 10101 10010 01101',
+    R: '11110 10001 10001 11110 10100 10010 10001', S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100',
+    U: '10001 10001 10001 10001 10001 10001 01110', V: '10001 10001 10001 10001 10001 01010 00100', W: '10001 10001 10001 10101 10101 10101 01010',
+    X: '10001 10001 01010 00100 01010 10001 10001', Y: '10001 10001 01010 00100 00100 00100 00100', Z: '11111 00001 00010 00100 01000 10000 11111'
+  };
+  // Each run of pixels is its own small box; boxes overlap 0.03 mm so slicers merge them with the tile.
+  function labelMesh(earcut, text, x, y, z0, z1, tris) {
+    const gl = [...text].map(c => FONT[c]).filter(Boolean), cols = gl.length * 6 - 1, px = Math.min(12 / 7, 28 / cols), w = cols * px, h = 7 * px, e = 0.03;
+    gl.forEach((f, k) => f.split(' ').forEach((row, r) => {
+      for (const m of row.matchAll(/1+/g)) {
+        const xa = x - w / 2 + (k * 6 + m.index) * px - e, xb = x - w / 2 + (k * 6 + m.index + m[0].length) * px + e;
+        const yb = y + h / 2 - r * px + e, ya = yb - px - 2 * e;
+        for (const v of extrude(earcut, [[xa, ya], [xb, ya], [xb, yb], [xa, yb]], [], z1 - z0, [])) tris.push(v.map(q => [q[0], q[1], q[2] + z0]));
+      }
+    }));
+    return tris;
+  }
+
+  // A solid spot near the tile centre, clear of edges, joints and spacers (label box is about 30 × 21 mm).
+  function labelSpot(L, t, screws) {
+    const cx = (t.xa + t.xb) / 2, cy = (t.ya + t.yb) / 2;
+    for (const m of [26, 23]) {
+      const c = L.cands.filter(q => q.x - t.xa >= m && t.xb - q.x >= m && q.y - t.ya >= m && t.yb - q.y >= m && screws.every(([x, y]) => Math.abs(x - q.x) > 22 || Math.abs(y - q.y) > 18))
+        .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+      if (c) return c;
+    }
+    return null;
   }
 
   const standoffR = d => Math.max(5, (d + 7) / 2);
@@ -206,6 +248,6 @@ const G = (() => {
     return set;
   }
 
-  return { layout, tileMesh, standoffR, stl, autoScrews, VT, HT };
+  return { layout, tileMesh, labelSpot, standoffR, stl, autoScrews, VT, HT };
 })();
 if (typeof module !== 'undefined') module.exports = G;

@@ -28,7 +28,9 @@ header p{margin:0;max-width:68ch;color:var(--headMute)}
 main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:clamp(16px,2.5vw,32px);max-width:1320px;margin:auto;align-items:start}
 .stage{position:sticky;top:16px}
 .plan{background:var(--bed) linear-gradient(var(--bedLine) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--bedLine) 1px,transparent 1px) 0 0/24px 24px;background-color:var(--bed);border-radius:14px;padding:12px;box-shadow:0 10px 30px -18px rgba(10,40,48,.6)}
-#svg{display:block;width:100%;height:auto;max-height:68vh;touch-action:manipulation}
+#svg{display:block;width:100%;height:auto;max-height:68vh;touch-action:pan-y;user-select:none;-webkit-user-select:none}#svg.zoomed{cursor:grab;touch-action:none}#svg.zoomed:active{cursor:grabbing}
+.plan{position:relative}.zoom{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:1}
+.zoom button{width:auto;min-width:40px;min-height:40px;margin:0;padding:0 10px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:18px;line-height:1;box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}.zoom button.fit{font-size:13px}
 #svg .cand{fill:var(--hole);opacity:.28;cursor:pointer}#svg .scr{cursor:pointer}
 .hint{font-size:13px;color:var(--mute);margin:8px 4px 0}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
@@ -71,8 +73,8 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
 </header>
 <main class="band">
   <section class="stage" aria-label="Board plan">
-    <div class="plan"><svg id="svg" role="img" aria-label="Plan of the board split into printable tiles"></svg></div>
-    <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it.</p>
+    <div class="plan"><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" class="fit">Fit</button></div><svg id="svg" role="img" aria-label="Plan of the board split into printable tiles"></svg></div>
+    <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it. Zoom with + and −, Ctrl/⌘ + scroll or a pinch, then drag to move around.</p>
     <div class="stats" id="stats"></div>
   </section>
   <section>
@@ -170,9 +172,12 @@ function draw() {
   const p = params(), svg = $('svg'), cw = Math.max(200, svg.clientWidth || 600);
   let pad = Math.max(p.W, p.H) * 0.05 + 14;
   pad = Math.max(pad, 13 * (p.W + pad * 1.6) / cw * 2.4); // leave room for dimension text at this width
-  const vw = p.W + pad * 1.6, vh = p.H + pad * 1.6, px = vw / cw, fs = 13 * px;
+  const vw = p.W + pad * 1.6, vh = p.H + pad * 1.6;
+  if (!vbox || vbox[2] !== vw || vbox[3] !== vh) view = { z: 1, cx: -pad * 1.2 + vw / 2, cy: -pad * 1.2 + vh / 2 }; // new board size: show it all
+  vbox = [-pad * 1.2, -pad * 1.2, vw, vh];
+  const px = vw / view.z / cw, fs = 13 * px;
   const Y = y => p.H - y, sc = screwSpec(), R = (sc.head === 'csk' ? sc.D + 0.4 : sc.d + 0.4) / 2;
-  svg.setAttribute('viewBox', `${-pad * 1.2} ${-pad * 1.2} ${vw} ${vh}`);
+  applyView();
   let s = '', slots = '';
   L.tiles.forEach((t, i) => {
     s += `<path d="M${t.outline.map(q => fmt(q[0]) + ' ' + fmt(Y(q[1]))).join('L')}Z" fill="var(--${(t.r + t.c) % 2 ? 'b2' : 'b1'})" stroke="var(--seam)" stroke-width="${0.9 * px}"/>`;
@@ -193,6 +198,20 @@ function draw() {
   svg.innerHTML = s;
 }
 
+// Zoom and pan: view.z is the zoom factor, (cx, cy) the centre in plan units.
+let view = { z: 1, cx: 0, cy: 0 }, vbox = null, raf = 0;
+function applyView() {
+  if (!vbox) return;
+  const [bx, by, bw, bh] = vbox, w = bw / view.z, h = bh / view.z;
+  view.cx = Math.min(bx + bw - w / 2, Math.max(bx + w / 2, view.cx)); view.cy = Math.min(by + bh - h / 2, Math.max(by + h / 2, view.cy));
+  const svg = $('svg'); svg.setAttribute('viewBox', `${view.cx - w / 2} ${view.cy - h / 2} ${w} ${h}`); svg.classList.toggle('zoomed', view.z > 1.001);
+}
+function zoomAt(f, sx, sy) {
+  const svg = $('svg'), m = svg.getScreenCTM(); if (!m || !vbox) return;
+  const pt = new DOMPoint(sx, sy).matrixTransform(m.inverse()), z = Math.min(16, Math.max(1, view.z * f)), k = view.z / z;
+  view = { z, cx: pt.x + (view.cx - pt.x) * k, cy: pt.y + (view.cy - pt.y) * k };
+  applyView(); cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); // redraw so dots and labels keep their screen size
+}
 function stats() {
   const big = L.tiles.reduce((m, t) => t.box[0] * t.box[1] > m[0] * m[1] ? t.box : m, [0, 0]);
   $('stats').innerHTML = [[`${L.tiles.length}`, `tiles (${L.nc} × ${L.nr})`], [`${Math.round(big[0])} × ${Math.round(big[1])}`, 'largest tile, mm'], [`${screws.size}`, 'screw holes'], [`${L.tiles.reduce((a, t) => a + t.holes.length, 0)}`, 'slots']]
@@ -218,13 +237,16 @@ function screwsFor(t) { return L.cands.filter(q => screws.has(q.k) && q.x > t.xa
 
 function boardFiles(zip) {
   const p = params(), sc = screwSpec();
-  for (const t of L.tiles) zip.file(`board/tile_${t.name}.stl`, G.stl(G.tileMesh(earcut, p, t, screwsFor(t), sc, num('spacer', 3, 60)), 'tile ' + t.name));
+  for (const t of L.tiles) {
+    const s = screwsFor(t), spot = G.labelSpot(L, t, s);
+    zip.file(`board/tile_${t.name}.stl`, G.stl(G.tileMesh(earcut, p, t, s, sc, num('spacer', 3, 60), spot && { text: t.name, x: spot.x, y: spot.y }), 'tile ' + t.name));
+  }
   boardScrewSig = sig();
 }
 function readme() {
   const p = params(), sc = screwSpec(), { len } = screwLen(), rows = [];
   for (let r = L.nr - 1; r >= 0; r--) rows.push(L.tiles.filter(t => t.r === r).map(t => t.name).join('  '));
-  return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\nMade with https://ipepis.github.io/parametric-pegboard-tile/\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
+  return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\nMade with https://ipepis.github.io/parametric-pegboard-tile/\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Each tile has its name raised on the back. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
 }
 async function deliver(name, fill) {
   const msg = $('msg');
@@ -250,7 +272,32 @@ document.addEventListener('input', e => {
   if (e.target.id === 'preset') { const pr = PRESETS[+e.target.value]; if (pr[1]) { $('bedW').value = pr[1]; $('bedD').value = pr[2]; } }
   clearTimeout(t0); t0 = setTimeout(update, 120);
 });
+const svgEl = $('svg'), ptrs = new Map();
+let moved = 0, pinch = null;
+const zc = f => { const r = svgEl.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
+$('zin').addEventListener('click', () => zc(1.6)); $('zout').addEventListener('click', () => zc(1 / 1.6));
+$('zfit').addEventListener('click', () => { if (vbox) { view = { z: 1, cx: vbox[0] + vbox[2] / 2, cy: vbox[1] + vbox[3] / 2 }; draw(); } });
+svgEl.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); } }, { passive: false });
+svgEl.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: view.z }; }
+});
+svgEl.addEventListener('pointermove', e => {
+  const prev = ptrs.get(e.pointerId); if (!prev) return;
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()]; moved = 99;
+    zoomAt(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d / view.z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  } else if (ptrs.size === 1 && view.z > 1.001) {
+    const m = svgEl.getScreenCTM(); if (!m) return;
+    moved += Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]);
+    if (moved > 5 && !svgEl.hasPointerCapture(e.pointerId)) try { svgEl.setPointerCapture(e.pointerId); } catch (_) {} // capture only once it is a drag, so taps still reach the dots
+    view.cx -= (e.clientX - prev[0]) / m.a; view.cy -= (e.clientY - prev[1]) / m.d; applyView();
+  }
+});
+for (const t of ['pointerup', 'pointercancel']) svgEl.addEventListener(t, e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; });
 $('svg').addEventListener('click', e => {
+  if (moved > 5) { moved = 0; return; } // that was a drag, not a tap
   const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
   screws.has(k) ? screws.delete(k) : screws.add(k); draw(); stats(); parts();
 });

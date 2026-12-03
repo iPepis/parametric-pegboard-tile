@@ -26,6 +26,7 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 - **Any size.** Anything from a 6 cm strip to a whole wall.
 - **Cut to your bed.** Fewest possible tiles, kept close to the same size.
 - **Locks together.** Dovetail joints on every seam, never through a hole.
+- **Easy to put together.** Every tile has its name raised on the back.
 - **Hangs straight away.** Countersunk screw holes with spacers built into the back of the tile, so there's nothing extra to print.
 - **Works with standard accessories.** 5 × 15 mm slots on the staggered SKÅDIS grid, so standard hooks, baskets and printed accessories fit.
 
@@ -39,6 +40,8 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 | 🧩 **Dovetail joints** | Tabs on one tile, matching sockets with adjustable clearance on the other. |
 | 🔩 **Two inputs for mounting** | Screw width and wall gap. Everything else is worked out for you. |
 | 🖱️ **Click to place screws** | Tap a spot on the plan to add a screw hole, tap a ring to remove it. |
+| 🔍 **Zoom and pan** | Zoom with + and −, Ctrl/⌘ + scroll or a pinch, then drag to move around big boards. |
+| 🏷️ **Labelled tiles** | Each tile's name (A1, B2…) is raised on its back, so matching them up after printing is easy. |
 | 📦 **One zip download** | One binary STL per tile, plus a README with the layout and hardware list. |
 | 🌗 **Light and dark mode** | Follows your system setting and works on phones. |
 | 🔒 **Private** | All geometry is built in your browser. Nothing is uploaded. |
@@ -139,7 +142,7 @@ Tabs are spaced roughly every 70 mm and kept clear of tile corners. Sockets are 
 <details>
 <summary><b>Mesh and STL</b></summary>
 
-Each tile is a 2D outline with holes, triangulated with [earcut](https://github.com/mapbox/earcut) and extruded into a closed (watertight) solid. Countersinks are cones between the hole and the head circle, and spacers are tubes added under the board. The finished tile is turned front-face-down and written as a **binary STL in millimetres**. The files are zipped with [JSZip](https://github.com/Stuk/jszip).
+Each tile is a 2D outline with holes, triangulated with [earcut](https://github.com/mapbox/earcut) and extruded into a closed (watertight) solid. Countersinks are cones between the hole and the head circle, and spacers are tubes added under the board. The tile's name is added as raised 0.6 mm block letters on a solid spot of the back, clear of slots, joints and spacers. The finished tile is turned front-face-down and written as a **binary STL in millimetres**. The files are zipped with [JSZip](https://github.com/Stuk/jszip).
 
 </details>
 
