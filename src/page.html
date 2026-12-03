@@ -31,7 +31,8 @@ main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:c
 #svg{display:block;width:100%;height:auto;max-height:68vh;touch-action:pan-y;user-select:none;-webkit-user-select:none}#svg.zoomed{cursor:grab;touch-action:none}#svg.zoomed:active{cursor:grabbing}
 .plan{position:relative}.zoom{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:1}
 .zoom button{width:auto;min-width:40px;min-height:40px;margin:0;padding:0 10px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:18px;line-height:1;box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}.zoom button.fit{font-size:13px}
-#svg .cand{fill:var(--hole);opacity:.28;cursor:pointer}#svg .scr{cursor:pointer}
+#svg .cand{fill:var(--hole);opacity:.32;pointer-events:none;transition:opacity .12s}#svg .spot{cursor:pointer}#svg .hit{fill:transparent;pointer-events:all}
+#svg .spot:hover .cand{opacity:.85;fill:var(--acc)}#svg .spot:hover .hit{fill:var(--acc);fill-opacity:.12}
 .hint{font-size:13px;color:var(--mute);margin:8px 4px 0}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
 .stats div{background:var(--panel);padding:10px 12px}.stats b{display:block;font-size:20px;font-weight:800;white-space:nowrap;color:var(--teal)}.stats span{font-size:13px;color:var(--mute)}
@@ -74,7 +75,7 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
 <main class="band">
   <section class="stage" aria-label="Board plan">
     <div class="plan"><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" class="fit">Fit</button></div><svg id="svg" role="img" aria-label="Plan of the board split into printable tiles"></svg></div>
-    <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it. Zoom with + and −, Ctrl/⌘ + scroll or a pinch, then drag to move around.</p>
+    <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it. Zoom with the mouse wheel, + and −, or a pinch, then drag to move around.</p>
     <div class="stats" id="stats"></div>
   </section>
   <section>
@@ -185,9 +186,10 @@ function draw() {
     for (const [x, y] of t.holes) slots += `M${fmt(x - r)} ${fmt(Y(y) - h)}a${r} ${r} 0 0 1 ${p.slotW} 0v${2 * h}a${r} ${r} 0 0 1 ${-p.slotW} 0Z`;
   });
   s += `<path d="${slots}" fill="var(--hole)"/>`;
-  for (const q of L.cands) s += screws.has(q.k)
-    ? `<g class="scr" data-k="${q.k}"><circle cx="${q.x}" cy="${Y(q.y)}" r="${R + 1}" fill="var(--acc)"/><circle cx="${q.x}" cy="${Y(q.y)}" r="${(sc.d + 0.4) / 2}" fill="var(--hole)"/></g>`
-    : `<circle class="cand" data-k="${q.k}" cx="${q.x}" cy="${Y(q.y)}" r="${Math.max(1.6, 2.2 * px)}"/>`;
+  const hr = Math.min(14, Math.max(R + 3, 22 * px)); // 44 px tap target, capped below half the 28 mm gap between spots
+  for (const q of L.cands) s += `<g class="spot${screws.has(q.k) ? ' scr' : ''}" data-k="${q.k}"><circle class="hit" cx="${q.x}" cy="${Y(q.y)}" r="${hr}"/>` + (screws.has(q.k)
+    ? `<circle cx="${q.x}" cy="${Y(q.y)}" r="${R + 1}" fill="var(--acc)" pointer-events="none"/><circle cx="${q.x}" cy="${Y(q.y)}" r="${(sc.d + 0.4) / 2}" fill="var(--hole)" pointer-events="none"/></g>`
+    : `<circle class="cand" cx="${q.x}" cy="${Y(q.y)}" r="${Math.max(1.8, 3 * px)}"/></g>`);
   for (const t of L.tiles) {
     const cx = (t.xa + t.xb) / 2, cy = Y((t.ya + t.yb) / 2), f = Math.min(fs * 1.1, (t.xb - t.xa) / 11, (t.yb - t.ya) / 7), w = f * 6.4, h = f * 2.9;
     s += `<g pointer-events="none"><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${f * 0.5}" fill="var(--panel)" opacity=".92"/><text x="${cx}" y="${cy - f * 0.15}" font-size="${f}" font-weight="800" text-anchor="middle" fill="var(--ink)">${t.name}</text><text x="${cx}" y="${cy + f * 1.05}" font-size="${f * 0.8}" text-anchor="middle" fill="var(--mute)">${Math.round(t.box[0])}×${Math.round(t.box[1])}</text></g>`;
@@ -277,7 +279,12 @@ let moved = 0, pinch = null;
 const zc = f => { const r = svgEl.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
 $('zin').addEventListener('click', () => zc(1.6)); $('zout').addEventListener('click', () => zc(1 / 1.6));
 $('zfit').addEventListener('click', () => { if (vbox) { view = { z: 1, cx: vbox[0] + vbox[2] / 2, cy: vbox[1] + vbox[3] / 2 }; draw(); } });
-svgEl.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); } }, { passive: false });
+svgEl.addEventListener('wheel', e => {
+  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  if (dy > 0 && view.z <= 1.001) return; // fully zoomed out: let the page scroll on
+  e.preventDefault();
+  zoomAt(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY); // ctrlKey = trackpad pinch, small deltas
+}, { passive: false });
 svgEl.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: view.z }; }

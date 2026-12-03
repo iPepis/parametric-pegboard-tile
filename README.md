@@ -40,7 +40,7 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 | 🧩 **Dovetail joints** | Tabs on one tile, matching sockets with adjustable clearance on the other. |
 | 🔩 **Two inputs for mounting** | Screw width and wall gap. Everything else is worked out for you. |
 | 🖱️ **Click to place screws** | Tap a spot on the plan to add a screw hole, tap a ring to remove it. |
-| 🔍 **Zoom and pan** | Zoom with + and −, Ctrl/⌘ + scroll or a pinch, then drag to move around big boards. |
+| 🔍 **Zoom and pan** | Zoom with the mouse wheel, + and −, or a pinch, then drag to move around big boards. |
 | 🏷️ **Labelled tiles** | Each tile's name (A1, B2…) is raised on its back, so matching them up after printing is easy. |
 | 📦 **One zip download** | One binary STL per tile, plus a README with the layout and hardware list. |
 | 🌗 **Light and dark mode** | Follows your system setting and works on phones. |
