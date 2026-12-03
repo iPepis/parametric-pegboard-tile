@@ -64,7 +64,7 @@ cd parametric-pegboard-tile
 open index.html        # macOS. On Windows: start index.html. On Linux: xdg-open index.html
 ```
 
-It needs an internet connection the first time, to load two small libraries from public CDNs (see [Credits](#credits)).
+It needs an internet connection the first time, to load two small libraries from public CDNs (earcut and JSZip).
 
 ### Host your own copy (GitHub Pages)
 
@@ -162,12 +162,6 @@ The tiles hold together on their own, but the board needs some way to attach to 
 
 **Does it upload my design anywhere?**
 No. Everything is computed in your browser. The only network requests load the two libraries and the font.
-
-## Credits
-
-- [earcut](https://github.com/mapbox/earcut) (ISC) for polygon triangulation
-- [JSZip](https://github.com/Stuk/jszip) (MIT) for creating the zip
-- [Archivo](https://fonts.google.com/specimen/Archivo) (OFL) for the typeface
 
 ## Disclaimer
 
