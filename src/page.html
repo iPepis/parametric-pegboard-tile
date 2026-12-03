@@ -64,6 +64,8 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
 #err{color:var(--warn);font-weight:600;font-size:14px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
 @media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fil{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.fil b{font-size:20px;font-weight:800;color:var(--teal);white-space:nowrap}.fil span{font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:no-preference){.step{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 </style>
 </head>
@@ -77,6 +79,7 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
     <div class="plan"><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" class="fit">Fit</button></div><svg id="svg" role="img" aria-label="Plan of the board split into printable tiles"></svg></div>
     <p class="hint">Plan is to scale, seen from the front. Orange rings are screw holes. Tap a faint dot to add one, or a ring to remove it. Zoom with the mouse wheel, + and −, or a pinch, then drag to move around.</p>
     <div class="stats" id="stats"></div>
+    <div class="fil" id="fil" aria-live="polite"></div>
   </section>
   <section>
     <div class="step">
@@ -218,6 +221,19 @@ function stats() {
   const big = L.tiles.reduce((m, t) => t.box[0] * t.box[1] > m[0] * m[1] ? t.box : m, [0, 0]);
   $('stats').innerHTML = [[`${L.tiles.length}`, `tiles (${L.nc} × ${L.nr})`], [`${Math.round(big[0])} × ${Math.round(big[1])}`, 'largest tile, mm'], [`${screws.size}`, 'screw holes'], [`${L.tiles.reduce((a, t) => a + t.holes.length, 0)}`, 'slots']]
     .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  const f = filament();
+  $('fil').innerHTML = `<b>≈ ${f.g >= 1000 ? (f.g / 1000).toFixed(2) + ' kg' : Math.round(f.g / 10) * 10 + ' g'}</b><b>≈ ${Math.round(f.m)} m</b><span>filament estimate for PLA (1.75 mm) at 15% infill and 3 walls. Your slicer will give the exact figure.</span>`;
+}
+
+// Rough print estimate: solid volume of every tile, scaled by how full a 15%-infill, 3-wall print of a thin plate is.
+function filament() {
+  const p = params(), sc = screwSpec(), gap = num('spacer', 3, 60);
+  const area = r => Math.abs(r.reduce((a, q, i) => { const n = r[(i + 1) % r.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0) / 2);
+  const slot = p.slotW * (p.slotH - p.slotW) + Math.PI * (p.slotW / 2) ** 2, hole = Math.PI * ((sc.d + 0.4) / 2) ** 2;
+  const plate = L.tiles.reduce((a, t) => a + area(t.outline) - t.holes.length * slot, 0) - screws.size * hole;
+  const Ro = G.standoffR(sc.d), tubes = screws.size * Math.PI * (Ro * Ro - ((sc.d + 0.4) / 2) ** 2) * gap;
+  const mm3 = plate * p.thick * 0.5 + tubes * 0.9; // shortcut: fixed fill ratios (plate ~50% solid, small tubes ~90%), fine as a guide
+  return { g: mm3 / 1000 * 1.24, m: mm3 / (Math.PI * 0.875 ** 2) / 1000 }; // PLA 1.24 g/cm³, 1.75 mm filament
 }
 
 function screwLen() {
