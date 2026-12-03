@@ -7,7 +7,9 @@
 The tiles lock together with dovetails, and the wall spacers are printed onto the back of each tile.
 It runs in your browser: no install, no account, no uploads.
 
-[**Open the tool**](https://YOUR-USERNAME.github.io/pegboard-tiler/) · [How it works](#how-it-works) · [Printing guide](#printing-guide) · [FAQ](#faq)
+<a href="https://buymeacoffee.com/sgeo"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
+
+[**Open the tool**](https://ipepis.github.io/parametric-pegboard-tile/) · [How it works](#how-it-works) · [Printing guide](#printing-guide) · [FAQ](#faq)
 
 ![Pegboard Tiler showing a 600 × 400 mm board split into six tiles](docs/screenshot-dark.png)
 
@@ -50,15 +52,15 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 
 ### Use it online
 
-Open **https://YOUR-USERNAME.github.io/pegboard-tiler/** and follow the three steps on the page.
+Open **https://ipepis.github.io/parametric-pegboard-tile/** and follow the three steps on the page.
 
 ### Run it locally
 
 It's one HTML file. Download or clone the repo and open `index.html` in any modern browser.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/pegboard-tiler.git
-cd pegboard-tiler
+git clone https://github.com/ipepis/parametric-pegboard-tile.git
+cd parametric-pegboard-tile
 open index.html        # macOS. On Windows: start index.html. On Linux: xdg-open index.html
 ```
 
@@ -66,72 +68,10 @@ It needs an internet connection the first time, to load two small libraries from
 
 ### Host your own copy (GitHub Pages)
 
-1. Fork this repo.
+1. Fork [ipepis/parametric-pegboard-tile](https://github.com/ipepis/parametric-pegboard-tile).
 2. Go to **Settings → Pages**.
 3. Set **Source** to **Deploy from a branch**, then pick `main` and `/ (root)`.
-4. After a minute your copy is live at `https://YOUR-USERNAME.github.io/pegboard-tiler/`.
-
-## Using the tool
-
-### 1. Board and printer
-
-| Input | What it means |
-|---|---|
-| **Board width / height** | The finished size of the whole pegboard, in mm. |
-| **Printer** | Pick a preset to fill in the bed size, or choose *Custom*. |
-| **Printable width / depth** | Your bed's usable area. If your slicer adds a brim or skirt, enter a few mm less. |
-
-The plan updates as you type. If the board fits on your bed, you get one tile.
-
-<details>
-<summary><b>Advanced settings</b></summary>
-
-| Setting | Default | Range | Notes |
-|---|---|---|---|
-| Board thickness | 5 mm | 3–10 | SKÅDIS accessories are made for about 5 mm. |
-| Edge margin | 10 mm | 5–40 | Smallest solid border between the outer slots and the board edge. |
-| Slot width | 5 mm | 4–6 | Add 0.1–0.2 mm if hooks feel tight on your printer. |
-| Slot height | 15 mm | 12–16 | |
-| Dovetail clearance | 0.2 mm | 0–0.6 | Gap added to sockets only. Raise it if joints are too tight, lower it if they're loose. |
-| Corner radius | 4 mm | 0–8 | Rounds the board's four outer corners. Inner seams stay square. |
-
-</details>
-
-### 2. Screws and wall gap
-
-There are only two inputs:
-
-| Input | What it means |
-|---|---|
-| **Screw width** | The thread diameter: `4` for a 4 mm or M4 screw. 2.5–6 mm. |
-| **Board to wall gap** | How far the board stands off the wall. This is the length of the built-in spacers. |
-
-Hooks reach behind the board, so leave a gap. **At least 10 mm** is a good rule, and **15 mm** suits most accessories. Check one of your own hooks if you're unsure.
-
-From these two numbers the tool works out:
-
-- the screw holes, with a clearance hole and a 90° countersink,
-- the spacers on the back of each tile,
-- the parts list, including a **suggested screw length**:
-  `board thickness + wall gap + about 30 mm into the wall`, rounded up to a common size.
-
-### 3. Download
-
-Click **Download tiles (.zip)**. You get:
-
-```
-pegboard_600x400_board.zip
-├── README.txt          tile layout, print notes, hardware list
-└── board/
-    ├── tile_A1.stl
-    ├── tile_A2.stl
-    └── …
-```
-
-Tiles are named by **row letter (A at the top) and column number (1 on the left)**, seen from the front.
-
-> [!NOTE]
-> If you change the screw width or wall gap after downloading, the tool warns you that the tiles have changed, so you can download them again.
+4. After a minute your copy is live at `https://<your-username>.github.io/parametric-pegboard-tile/`. The original is at https://ipepis.github.io/parametric-pegboard-tile/.
 
 ## Printing guide
 
@@ -147,16 +87,9 @@ The settings below are a good starting point, not hard rules.
 | Material | PLA or PETG. PETG is a bit tougher for heavy tools. |
 | Elephant's-foot compensation | Worth turning on, because the front face, slots and dovetails all touch the bed. |
 
-**Print one joint first.** Print two neighbouring tiles and check that the dovetails fit before printing the rest. Adjust *Dovetail clearance* if needed.
-
-## Mounting
-
-1. Lay the tiles face up on a flat surface in the layout from `README.txt`, and slide the dovetails together.
-2. Hold the board to the wall and mark through the screw holes.
-3. Drill and fit wall plugs, or find studs.
-4. Screw through each hole. The built-in spacers set the gap, and the countersunk heads sit flush.
-
 <p align="center"><img src="docs/tile-3d.png" alt="A tile as exported, with built-in spacers pointing up" width="55%"></p>
+
+**Print one joint first.** Print two neighbouring tiles and check that the dovetails fit before printing the rest. Adjust *Dovetail clearance* if needed.
 
 ## How it works
 
@@ -230,40 +163,6 @@ The tiles hold together on their own, but the board needs some way to attach to 
 **Does it upload my design anywhere?**
 No. Everything is computed in your browser. The only network requests load the two libraries and the font.
 
-## Development
-
-There is no framework and no bundler. The page is one HTML file with the geometry code inlined.
-
-```
-pegboard-tiler/
-├── index.html              ← built, self-contained page (what users open)
-├── src/
-│   ├── page.html           ← page template (UI, styles, download logic)
-│   └── geom.js             ← layout, dovetails, mesh, STL
-├── test/
-│   └── geometry.test.js    ← watertightness, bed fit and clearance checks
-├── build.js                ← inlines src/geom.js into src/page.html → index.html
-└── docs/                   ← screenshots for this README
-```
-
-```bash
-npm install     # installs earcut, used by the tests
-npm test        # builds tiles for several board/bed sizes and checks every mesh is watertight
-npm run build   # regenerates index.html after you edit src/
-```
-
-The test covers boards from 120 × 80 mm to 1000 × 700 mm on beds from 180 to 350 mm. It checks that every tile fits the bed, every mesh is closed, and slots and screw holes keep their clearance from tile edges.
-
-### Contributing
-
-Issues and pull requests are welcome. Good first ideas:
-
-- a 3D preview of the selected tile,
-- other mounting options (a French cleat, adhesive strips),
-- other hole patterns (classic round-hole pegboard, IKEA UPPSPEL, Multiboard-style).
-
-Please run `npm test` and `npm run build` before opening a pull request.
-
 ## Credits
 
 - [earcut](https://github.com/mapbox/earcut) (ISC) for polygon triangulation
@@ -272,7 +171,7 @@ Please run `npm test` and `npm run build` before opening a pull request.
 
 ## Disclaimer
 
-Pegboard Tiler is an independent project. It is not affiliated with, endorsed by, or sponsored by IKEA. SKÅDIS and IKEA are trademarks of Inter IKEA Systems B.V. They are used here only to describe compatibility.
+Pegboard Tiler is an independent project by [ipepis](https://github.com/ipepis). It is free to use; donations are optional and don't buy anything extra. It is not affiliated with, endorsed by, or sponsored by IKEA. SKÅDIS and IKEA are trademarks of Inter IKEA Systems B.V. They are used here only to describe compatibility.
 
 Check that your wall, anchors and screws can hold what you plan to hang. You use the generated files at your own risk.
 

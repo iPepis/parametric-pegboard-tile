@@ -51,7 +51,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{width:auto;min-height:36px;padding:4px 12px;margin:0;font-size:13px;border-color:var(--line)}
 .chips button{color:var(--ink)}.chips button[aria-pressed=true]{background:var(--teal);color:var(--tealInk);border-color:var(--teal)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{margin:0;border-color:var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.note{font-size:13px;color:var(--mute);margin:8px 0 0}.warn{color:var(--warn);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.support{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+a.bmc{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin-top:8px;border-radius:10px;background:var(--yel);color:#1c1d20;font-weight:700;text-decoration:none;box-shadow:0 2px 0 #c99a12}
+a.bmc:hover{filter:brightness(1.04)}a.bmc:focus-visible,footer a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color:var(--mute)}footer a{color:inherit}.warn{color:var(--warn);font-weight:600}
 .parts{list-style:none;padding:0;margin:14px 0 4px;border-top:1px solid var(--line)}
 .parts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.parts li b{white-space:nowrap}
 #err{color:var(--warn);font-weight:600;font-size:14px}
@@ -115,10 +119,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="note warn" id="stale" hidden>You changed the screw width or wall gap since downloading, so the tiles are different now. Download them again.</p>
       <button class="primary" id="dlBoard">Download tiles (.zip)</button>
       <p class="note">Each tile prints front face down, with its spacers pointing up.</p>
+      <div class="support">
+        <p class="note" style="margin:0">Pegboard Tiler is free. If it helped you, you can buy me a coffee.</p>
+        <a class="bmc" href="https://buymeacoffee.com/sgeo" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.2 1 1.4 1 2.6M12 3c0 1.2 1 1.4 1 2.6"/></svg>Buy me a coffee</a>
+      </div>
     </div>
     <p class="note" id="msg" role="status"></p>
   </section>
 </main>
+<footer class="band">Free and open source by <a href="https://github.com/ipepis/parametric-pegboard-tile">ipepis on GitHub</a>. Not affiliated with IKEA; SKÅDIS is a trademark of Inter IKEA Systems B.V.</footer>
 <script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -426,7 +435,7 @@ function boardFiles(zip) {
 function readme() {
   const p = params(), sc = screwSpec(), { len } = screwLen(), rows = [];
   for (let r = L.nr - 1; r >= 0; r--) rows.push(L.tiles.filter(t => t.r === r).map(t => t.name).join('  '));
-  return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
+  return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\nMade with https://ipepis.github.io/parametric-pegboard-tile/\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
 }
 async function deliver(name, fill) {
   const msg = $('msg');

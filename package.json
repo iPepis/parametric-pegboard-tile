@@ -1,5 +1,5 @@
 {
-  "name": "pegboard-tiler",
+  "name": "parametric-pegboard-tile",
   "version": "1.0.0",
   "description": "Make a SKÅDIS-compatible pegboard any size, split into dovetailed tiles that fit your 3D printer, with built-in wall spacers. Runs in the browser.",
   "license": "MIT",
@@ -11,5 +11,20 @@
   "devDependencies": {
     "earcut": "2.2.4"
   },
-  "keywords": ["skadis", "pegboard", "3d-printing", "stl", "generator", "parametric", "dovetail"]
+  "keywords": [
+    "skadis",
+    "pegboard",
+    "3d-printing",
+    "stl",
+    "generator",
+    "parametric",
+    "dovetail"
+  ],
+  "author": "ipepis",
+  "homepage": "https://ipepis.github.io/parametric-pegboard-tile/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ipepis/parametric-pegboard-tile.git"
+  },
+  "funding": "https://buymeacoffee.com/sgeo"
 }
