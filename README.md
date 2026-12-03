@@ -35,7 +35,7 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 | | |
 |---|---|
 | 📐 **Live plan, to scale** | See every tile, joint, slot and screw hole as you type. |
-| 🖨️ **Printer presets** | Bambu Lab, Prusa, Creality, Elegoo, Anycubic, Voron, or type your own size. |
+| 🖨️ **Any printer** | Type your printer's printable width and depth, so it works with any machine and any bed. |
 | 🔄 **Turns tiles to fit** | Tries your bed both ways round and keeps whichever needs fewer tiles. |
 | 🧩 **Dovetail joints** | Tabs on one tile, matching sockets with adjustable clearance on the other. |
 | 🔩 **Two inputs for mounting** | Screw width and wall gap. Everything else is worked out for you. |
@@ -43,7 +43,7 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 | 🔍 **Zoom and pan** | Zoom with the mouse wheel, + and −, or a pinch, then drag to move around big boards. |
 | ⚖️ **Filament estimate** | See roughly how many grams and metres of PLA the whole board needs before you slice. |
 | 🏷️ **Labelled tiles** | Each tile's name (A1, B2…) is raised on its back, so matching them up after printing is easy. |
-| 📦 **One zip download** | One binary STL per tile, plus a README with the layout and hardware list. |
+| 📦 **STL zip or Bambu 3MF** | A zip with one STL per tile (plus a README with the layout and hardware list), or one .3mf with every tile, named, for Bambu Studio. Press Arrange there to spread them over your plates. |
 | 🌗 **Light and dark mode** | Follows your system setting and works on phones. |
 | 🔒 **Private** | All geometry is built in your browser. Nothing is uploaded. |
 
@@ -56,7 +56,7 @@ Pegboard Tiler does that splitting for you. You type the board size you want and
 
 ### Use it online
 
-Open **https://ipepis.github.io/parametric-pegboard-tile/** and follow the three steps on the page.
+Open **https://ipepis.github.io/parametric-pegboard-tile/** and follow the four steps on the page.
 
 ### Run it locally
 

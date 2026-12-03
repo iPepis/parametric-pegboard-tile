@@ -55,13 +55,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chips button{color:var(--ink)}.chips button[aria-pressed=true]{background:var(--teal);color:var(--tealInk);border-color:var(--teal)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{margin:0;border-color:var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.split{position:relative;display:flex;margin-top:8px}.split>button{margin:0}
+.split .main{flex:1;border-radius:10px 0 0 10px}
+.split .more{flex:none;width:52px;padding:0;border-radius:0 10px 10px 0;border-left:1px solid rgba(255,255,255,.4);display:grid;place-items:center}
+.split .more svg{transition:transform .15s}.split .more[aria-expanded=true] svg{transform:rotate(180deg)}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:max-content;max-width:min(300px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 14px 34px -14px rgba(0,0,0,.5)}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;margin:0;border:0;border-radius:8px;min-height:44px;padding:7px 10px;text-align:left;background:transparent;color:var(--ink);font-size:15px}
+.menu button:hover,.menu button:focus-visible{background:var(--bg);outline-offset:-2px}
+.menu small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .support{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 a.bmc{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin-top:8px;border-radius:10px;background:var(--yel);color:#1c1d20;font-weight:700;text-decoration:none;box-shadow:0 2px 0 #c99a12}
 a.bmc:hover{filter:brightness(1.04)}a.bmc:focus-visible,footer a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color:var(--mute)}footer a{color:inherit}.warn{color:var(--warn);font-weight:600}
 .parts{list-style:none;padding:0;margin:14px 0 4px;border-top:1px solid var(--line)}
 .parts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.parts li b{white-space:nowrap}
-#err{color:var(--warn);font-weight:600;font-size:14px}
+#err{color:var(--warn);font-weight:600;font-size:14px}#err:not(:empty){margin-top:10px}.step>:last-child{margin-bottom:0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
 @media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fil{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -83,16 +92,10 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
   </section>
   <section>
     <div class="step">
-      <h2><i>1</i>Board and printer</h2>
+      <h2><i>1</i>Pegboard</h2>
       <div class="row">
         <div class="f"><label for="W">Board width</label><input id="W" type="number" inputmode="decimal" min="60" max="3000" value="600"><em>mm</em></div>
         <div class="f"><label for="H">Board height</label><input id="H" type="number" inputmode="decimal" min="60" max="3000" value="400"><em>mm</em></div>
-      </div>
-      <label for="preset">Printer</label>
-      <select id="preset"></select>
-      <div class="row" style="margin-top:10px">
-        <div class="f"><label for="bedW">Printable width (X)</label><input id="bedW" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
-        <div class="f"><label for="bedD">Printable depth (Y)</label><input id="bedD" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
       </div>
       <details>
         <summary>Advanced: thickness, slots and fit</summary>
@@ -106,11 +109,20 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
         </div>
         <p class="note">Standard SKÅDIS slots are 5 × 15 mm on a staggered 40 mm grid. Add 0.1–0.2 mm to the slot size if hooks feel tight on your printer.</p>
       </details>
+    </div>
+
+    <div class="step">
+      <h2><i>2</i>Printer</h2>
+      <div class="row">
+        <div class="f"><label for="bedW">Printable width (X)</label><input id="bedW" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
+        <div class="f"><label for="bedD">Printable depth (Y)</label><input id="bedD" type="number" inputmode="decimal" min="60" max="1000" value="220"><em>mm</em></div>
+      </div>
+      <p class="note" style="margin:-4px 0 0">Enter the area your printer can actually print on, which can be smaller than the plate. Leave a few mm spare if your slicer adds a brim or skirt.</p>
       <div id="err" role="alert"></div>
     </div>
 
     <div class="step" id="step2">
-      <h2><i>2</i>Screws and wall gap</h2>
+      <h2><i>3</i>Screws and wall gap</h2>
       <div class="row">
         <div class="f"><label for="sw">Screw width</label><input id="sw" type="number" inputmode="decimal" step="0.1" min="2.5" max="6" value="4"><em>mm</em></div>
         <div class="f"><label for="spacer">Board to wall gap</label><input id="spacer" type="number" inputmode="decimal" min="3" max="60" value="15"><em>mm</em></div>
@@ -121,9 +133,16 @@ footer{max-width:1320px;margin:auto;padding-top:0!important;font-size:13px;color
     </div>
 
     <div class="step">
-      <h2><i>3</i>Download</h2>
+      <h2><i>4</i>Download</h2>
       <p class="note warn" id="stale" hidden>You changed the screw width or wall gap since downloading, so the tiles are different now. Download them again.</p>
-      <button class="primary" id="dlBoard">Download tiles (.zip)</button>
+      <div class="split">
+        <button class="primary main" id="dlBoard">Download tiles (.zip)</button>
+        <button class="primary more" id="dlMore" aria-label="Other download formats" aria-haspopup="menu" aria-expanded="false" aria-controls="dlMenu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="menu" id="dlMenu" role="menu" hidden>
+          <button role="menuitem" data-f="zip">STL files (.zip)<small>One STL per tile, for any slicer</small></button>
+          <button role="menuitem" data-f="3mf">Bambu Studio (.3mf)<small>All tiles in one file, ready to arrange</small></button>
+        </div>
+      </div>
       <p class="note">Each tile prints front face down, with its spacers pointing up.</p>
       <div class="support">
         <p class="note" style="margin:0">Pegboard Tiler is free. If it helped you, you can buy me a coffee.</p>
@@ -387,7 +406,31 @@ const G = (() => {
     return set;
   }
 
-  return { layout, tileMesh, labelSpot, standoffR, stl, autoScrews, VT, HT };
+  // 3MF core model: one named object per tile (shared vertices), each placed by a build item.
+  function model3mf(parts, title) {
+    const o = ['<?xml version="1.0" encoding="UTF-8"?>', '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+      `<metadata name="Title">${title}</metadata>`, '<metadata name="Application">Pegboard Tiler</metadata>', '<resources>'], items = [];
+    parts.forEach((p, n) => {
+      const idx = new Map(), vs = [], ts = [];
+      const id = q => {
+        const k = q[0].toFixed(4) + ' ' + q[1].toFixed(4) + ' ' + q[2].toFixed(4);
+        let i = idx.get(k);
+        if (i === undefined) { i = vs.length; idx.set(k, i); const [x, y, z] = k.split(' '); vs.push(`<vertex x="${x}" y="${y}" z="${z}"/>`); }
+        return i;
+      };
+      for (const [a, b, c] of p.tris) { const i = id(a), j = id(b), k = id(c); if (i !== j && j !== k && i !== k) ts.push(`<triangle v1="${i}" v2="${j}" v3="${k}"/>`); }
+      o.push(`<object id="${n + 1}" type="model" name="${p.name}"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>`);
+      items.push(`<item objectid="${n + 1}" transform="1 0 0 0 1 0 0 0 1 ${p.x.toFixed(3)} ${p.y.toFixed(3)} 0"/>`);
+    });
+    o.push('</resources>', `<build>${items.join('')}</build>`, '</model>');
+    return o.join('\n');
+  }
+  const PKG3MF = {
+    types: '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+    rels: '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
+  };
+
+  return { layout, tileMesh, labelSpot, standoffR, stl, model3mf, PKG3MF, autoScrews, VT, HT };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 
@@ -395,15 +438,13 @@ if (typeof module !== 'undefined') module.exports = G;
 <script>
 {
 const $ = id => document.getElementById(id);
-const PRESETS = [['Custom', 0, 0], ['Bambu Lab A1 mini', 180, 180], ['Bambu Lab A1 / P1S / X1C', 256, 256], ['Bambu Lab H2D (single nozzle)', 325, 320], ['Prusa MK4 / MK4S', 250, 210], ['Prusa MINI+', 180, 180], ['Prusa CORE One', 250, 220], ['Creality Ender-3 V3', 220, 220], ['Creality K1 / K1C', 220, 220], ['Creality K1 Max', 300, 300], ['Elegoo Neptune 4', 225, 225], ['Anycubic Kobra 3', 250, 250], ['Voron 2.4 (350)', 350, 350]];
 const LENGTHS = [16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100, 120];
 const NUM = ['W', 'H', 'bedW', 'bedD', 'thick', 'margin', 'slotW', 'slotH', 'clr', 'cornerR', 'spacer', 'sw'];
 const ANCHOR = 30; // shortcut: fixed wall depth, so the only spacer inputs are gap and screw width
-$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p[0]}${i ? ` (${p[1]} × ${p[2]})` : ''}</option>`).join('');
 $('spChips').innerHTML = [8, 10, 12, 15, 20, 25].map(v => `<button type="button" data-v="${v}">${v} mm</button>`).join('');
 
 let L = null, screws = new Set(), screwKey = '', boardScrewSig = null, downloads = null;
-try { const s = JSON.parse(localStorage.getItem('pegboard-maker') || '{}'); for (const k of NUM) if (s[k] != null) $(k).value = s[k]; if (s.preset) $('preset').value = s.preset; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('pegboard-maker') || '{}'); for (const k of NUM) if (s[k] != null) $(k).value = s[k]; } catch (e) {}
 
 const num = (id, lo, hi) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; };
 const params = () => ({ W: num('W', 60, 3000), H: num('H', 60, 3000), bedW: num('bedW', 60, 1000), bedD: num('bedD', 60, 1000), thick: num('thick', 3, 10), margin: num('margin', 5, 40), slotW: num('slotW', 4, 6), slotH: num('slotH', 12, 16), clr: num('clr', 0, 0.6), cornerR: num('cornerR', 0, 8) });
@@ -411,13 +452,13 @@ const screwSpec = () => { const d = num('sw', 2.5, 6); return { id: 'd' + d, nam
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = v => (Math.round(v * 10) / 10).toString();
 
-function save() { try { const s = { preset: $('preset').value }; for (const k of NUM) s[k] = $(k).value; localStorage.setItem('pegboard-maker', JSON.stringify(s)); } catch (e) {} }
+function save() { try { const s = {}; for (const k of NUM) s[k] = $(k).value; localStorage.setItem('pegboard-maker', JSON.stringify(s)); } catch (e) {} }
 
 function update() {
   const p = params();
   L = G.layout(p);
   $('err').textContent = L.error || '';
-  $('dlBoard').disabled = !!L.error;
+  $('dlBoard').disabled = $('dlMore').disabled = !!L.error;
   if (L.error) { $('svg').innerHTML = ''; $('stats').innerHTML = ''; return; }
   const key = [p.W, p.H, p.bedW, p.bedD, p.margin, p.slotW, p.slotH].join();
   if (key !== screwKey) { screws = G.autoScrews(L); screwKey = key; }
@@ -506,30 +547,46 @@ const sig = () => { const s = screwSpec(); return [s.id, params().thick, num('sp
 
 function screwsFor(t) { return L.cands.filter(q => screws.has(q.k) && q.x > t.xa && q.x < t.xb && q.y > t.ya && q.y < t.yb).map(q => [q.x, q.y]); }
 
+function tileTris(t) {
+  const p = params(), s = screwsFor(t), spot = G.labelSpot(L, t, s);
+  return G.tileMesh(earcut, p, t, s, screwSpec(), num('spacer', 3, 60), spot && { text: t.name, x: spot.x, y: spot.y });
+}
 function boardFiles(zip) {
-  const p = params(), sc = screwSpec();
-  for (const t of L.tiles) {
-    const s = screwsFor(t), spot = G.labelSpot(L, t, s);
-    zip.file(`board/tile_${t.name}.stl`, G.stl(G.tileMesh(earcut, p, t, s, sc, num('spacer', 3, 60), spot && { text: t.name, x: spot.x, y: spot.y }), 'tile ' + t.name));
-  }
+  for (const t of L.tiles) zip.file(`board/tile_${t.name}.stl`, G.stl(tileTris(t), 'tile ' + t.name));
   boardScrewSig = sig();
+}
+async function buildZip() { const zip = new JSZip(); boardFiles(zip); zip.file('README.txt', readme()); return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }); }
+async function build3mf() {
+  const p = params(), gap = 15, rowH = Math.max(...L.tiles.map(t => t.box[1])) + gap;
+  const parts = [...L.tiles].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).map(t => ({ name: 'tile_' + t.name, tris: tileTris(t), x: t.xa + t.c * gap, y: t.r * rowH })); // spread out so no tiles overlap
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', G.PKG3MF.types); zip.file('_rels/.rels', G.PKG3MF.rels);
+  zip.file('3D/3dmodel.model', G.model3mf(parts, `Pegboard ${p.W} x ${p.H} mm`));
+  boardScrewSig = sig();
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
 function readme() {
   const p = params(), sc = screwSpec(), { len } = screwLen(), rows = [];
   for (let r = L.nr - 1; r >= 0; r--) rows.push(L.tiles.filter(t => t.r === r).map(t => t.name).join('  '));
   return `PEGBOARD TILER: SKADIS-compatible board ${p.W} x ${p.H} mm\nMade with https://ipepis.github.io/parametric-pegboard-tile/\n\nTILE LAYOUT (seen from the front)\n${rows.join('\n')}\n\nPRINTING\n- Print each tile as exported: front face down on the bed, spacers pointing up. No supports needed.\n- Suggested: 0.2 mm layers, 3+ walls, 15-25% infill. PETG or PLA.\n- Tiles fit a ${p.bedW} x ${p.bedD} mm bed${L.rot ? ' when turned 90 degrees' : ''}.\n\nASSEMBLY\n1. Each tile has its name raised on the back. Slide the dovetails together on a flat surface, matching the layout above.\n2. Hold the board to the wall and screw through each hole; the built-in spacers set the gap.\n\nHARDWARE\n- ${screws.size} x ${sc.name}s, countersunk or pan head, ${len} mm long\n- built-in spacers: ${num('spacer', 3, 60)} mm (part of each tile)\n- ${screws.size} x wall plugs if not screwing into studs\n`;
 }
-async function deliver(name, fill) {
+async function saveFile(name, blob) {
+  if (!downloads) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return name; } // plain browser (e.g. GitHub Pages)
+  try { await downloads.save({ filename: name, data: blob }); return name; }
+  catch (e) {
+    if (!/rejected_extension|extension_not_enabled/.test(e && e.code) || name.endsWith('.zip')) throw e;
+    const z = new JSZip(), zn = name.replace(/\.(\w+)$/, '_$1.zip'); z.file(name, blob); // this viewer can't save .3mf: hand it over inside a zip
+    await downloads.save({ filename: zn, data: await z.generateAsync({ type: 'blob' }) }); return zn;
+  }
+}
+async function deliver(name, build) {
   const msg = $('msg');
   if (!window.JSZip || !window.earcut) { msg.textContent = 'Still loading the file tools. Try again in a moment.'; return; }
-  msg.textContent = 'Building STL files…';
+  msg.textContent = name.endsWith('.3mf') ? 'Building the 3MF file…' : 'Building STL files…';
   await new Promise(r => setTimeout(r, 30));
   try {
-    const zip = new JSZip(); fill(zip); zip.file('README.txt', readme());
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-    if (downloads) await downloads.save({ filename: name, data: blob });
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } // plain browser (e.g. GitHub Pages)
-    msg.textContent = `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB).`;
+    const blob = await build(), saved = await saveFile(name, blob);
+    msg.textContent = saved === name ? `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB).` : `Saved ${saved}. Unzip it and open the .3mf inside in Bambu Studio.`;
   } catch (e) {
     msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : e && e.code === 'rate_limited' ? 'A save prompt is already open. Finish it, then try again.' : 'Could not save the file' + (e && e.message ? ': ' + e.message : '.');
   }
@@ -539,8 +596,6 @@ const base = () => { const p = params(); return `pegboard_${p.W}x${p.H}`; };
 
 let t0;
 document.addEventListener('input', e => {
-  if (e.target.id === 'bedW' || e.target.id === 'bedD') $('preset').value = '0';
-  if (e.target.id === 'preset') { const pr = PRESETS[+e.target.value]; if (pr[1]) { $('bedW').value = pr[1]; $('bedD').value = pr[2]; } }
   clearTimeout(t0); t0 = setTimeout(update, 120);
 });
 const svgEl = $('svg'), ptrs = new Map();
@@ -578,7 +633,21 @@ $('svg').addEventListener('click', e => {
   screws.has(k) ? screws.delete(k) : screws.add(k); draw(); stats(); parts();
 });
 $('spChips').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { $('spacer').value = v; update(); } });
-$('dlBoard').addEventListener('click', () => deliver(base() + '_board.zip', boardFiles));
+$('dlBoard').addEventListener('click', () => deliver(base() + '_board.zip', buildZip));
+const menu = $('dlMenu'), more = $('dlMore');
+const openMenu = on => { menu.hidden = !on; more.setAttribute('aria-expanded', String(on)); if (on) menu.querySelector('button').focus(); };
+more.addEventListener('click', e => { e.stopPropagation(); openMenu(menu.hidden); });
+menu.addEventListener('click', e => {
+  const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return;
+  openMenu(false); more.focus();
+  f === '3mf' ? deliver(base() + '_bambu.3mf', build3mf) : deliver(base() + '_board.zip', buildZip);
+});
+menu.addEventListener('keydown', e => {
+  const items = [...menu.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+});
+document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.split')) openMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { openMenu(false); more.focus(); } });
 const ro = new ResizeObserver(() => L && !L.error && draw()); ro.observe($('svg'));
 (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(d => { downloads = d; }).catch(() => {});
 update();

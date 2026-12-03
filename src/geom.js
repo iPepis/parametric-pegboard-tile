@@ -248,6 +248,30 @@ const G = (() => {
     return set;
   }
 
-  return { layout, tileMesh, labelSpot, standoffR, stl, autoScrews, VT, HT };
+  // 3MF core model: one named object per tile (shared vertices), each placed by a build item.
+  function model3mf(parts, title) {
+    const o = ['<?xml version="1.0" encoding="UTF-8"?>', '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+      `<metadata name="Title">${title}</metadata>`, '<metadata name="Application">Pegboard Tiler</metadata>', '<resources>'], items = [];
+    parts.forEach((p, n) => {
+      const idx = new Map(), vs = [], ts = [];
+      const id = q => {
+        const k = q[0].toFixed(4) + ' ' + q[1].toFixed(4) + ' ' + q[2].toFixed(4);
+        let i = idx.get(k);
+        if (i === undefined) { i = vs.length; idx.set(k, i); const [x, y, z] = k.split(' '); vs.push(`<vertex x="${x}" y="${y}" z="${z}"/>`); }
+        return i;
+      };
+      for (const [a, b, c] of p.tris) { const i = id(a), j = id(b), k = id(c); if (i !== j && j !== k && i !== k) ts.push(`<triangle v1="${i}" v2="${j}" v3="${k}"/>`); }
+      o.push(`<object id="${n + 1}" type="model" name="${p.name}"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>`);
+      items.push(`<item objectid="${n + 1}" transform="1 0 0 0 1 0 0 0 1 ${p.x.toFixed(3)} ${p.y.toFixed(3)} 0"/>`);
+    });
+    o.push('</resources>', `<build>${items.join('')}</build>`, '</model>');
+    return o.join('\n');
+  }
+  const PKG3MF = {
+    types: '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+    rels: '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
+  };
+
+  return { layout, tileMesh, labelSpot, standoffR, stl, model3mf, PKG3MF, autoScrews, VT, HT };
 })();
 if (typeof module !== 'undefined') module.exports = G;
